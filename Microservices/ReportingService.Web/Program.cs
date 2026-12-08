@@ -96,24 +96,21 @@ namespace ReportingService.Web
                     })
                     .Configure((hostContext, app) =>
                     {
-                        app.UseSwagger();
-                        app.UseSwaggerUI(c =>
+                        if (!hostContext.HostingEnvironment.IsProduction())
                         {
-                            c.SwaggerEndpoint("/swagger/v1/swagger.json", "ReportingService.Web v1");
-                        });
+                            app.UseSwagger();
+                            app.UseSwaggerUI(c =>
+                            {
+                                c.SwaggerEndpoint("/swagger/v1/swagger.json", "ReportingService.Web v1");
+                            });
+                        }
                         app.UseHttpsRedirection();
                         app.UseCors(options => options.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition"));
                         app.UseRouting();
                         app.UseAuthentication();
                         app.UseAuthorization();
-                        app.UseWhen(
-                            context => !context.Request.Headers.ContainsKey(APIKEY),
-                            app => app.UseMiddleware<JwtMiddleware>()
-                        );
-                        app.UseWhen(
-                            context => context.Request.Headers.ContainsKey(APIKEY),
-                            app => app.UseMiddleware<ApiKeyMiddleware>()
-                        );
+                        app.UseMiddleware<ApiKeyMiddleware>();
+                        app.UseMiddleware<JwtMiddleware>();
                         //app.UseHealthChecks("/api/health", new HealthCheckOptions()
                         //{
                         //    Predicate = _ => true,

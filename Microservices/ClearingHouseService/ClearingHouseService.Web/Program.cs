@@ -71,12 +71,32 @@ namespace ClearingHouseService.Web
                                 In = ParameterLocation.Header,
                                 Description = "API Key header. \r\n\r\n Enter your key in the text input below.\r\n\r\nExample: \"1safsfsdfdfd\"",
                             });
+                            c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme()
+                            {
+                                Name = "Authorization",
+                                Type = SecuritySchemeType.ApiKey,
+                                Scheme = "Bearer",
+                                BearerFormat = "JWT",
+                                In = ParameterLocation.Header,
+                                Description = "JWT Authorization header using the Bearer scheme. \r\n\r\n Enter 'Bearer' [space] and then your token in the text input below.\r\n\r\nExample: \"Bearer 1safsfsdfdfd\"",
+                            });
                             c.AddSecurityRequirement(new OpenApiSecurityRequirement {
                             {
                                new OpenApiSecurityScheme {
                                    Reference = new OpenApiReference {
                                             Type = ReferenceType.SecurityScheme,
                                             Id = "XApiKey"
+                                        }
+                                    },
+                               new string[] {}
+                                }
+                            });
+                            c.AddSecurityRequirement(new OpenApiSecurityRequirement {
+                            {
+                               new OpenApiSecurityScheme {
+                                   Reference = new OpenApiReference {
+                                            Type = ReferenceType.SecurityScheme,
+                                            Id = "Bearer"
                                         }
                                     },
                                new string[] {}
@@ -101,6 +121,7 @@ namespace ClearingHouseService.Web
                         app.UseAuthentication();
                         app.UseAuthorization();
                         app.UseMiddleware<ApiKeyMiddleware>();
+                        app.UseMiddleware<JwtMiddleware>();
                         app.UseHealthChecks("/api/health", new HealthCheckOptions()
                         {
                             Predicate = _ => true,
@@ -110,11 +131,14 @@ namespace ClearingHouseService.Web
                         {
                             endpoints.MapControllers();
                         });
-                        app.UseSwagger();
-                        app.UseSwaggerUI(c =>
+                        if (!hostContext.HostingEnvironment.IsProduction())
                         {
-                            c.SwaggerEndpoint("/swagger/v1/swagger.json", "ClearingHouseService.Web v1");
-                        });
+                            app.UseSwagger();
+                            app.UseSwaggerUI(c =>
+                            {
+                                c.SwaggerEndpoint("/swagger/v1/swagger.json", "ClearingHouseService.Web v1");
+                            });
+                        }
                     })
                 .ConfigureLogging((context, logging) =>
                 {
