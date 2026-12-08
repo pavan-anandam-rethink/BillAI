@@ -58,6 +58,7 @@ namespace ClearingHouseService.Web
                             options.ConnectionString = hostContext.Configuration["ApplicationInsights:APPLICATIONINSIGHTS_CONNECTION_STRING"];
                         });
 
+                        services.AddMemoryCache();
                         services.AddSingleton<IKeyVaultProviderService, KeyVaultProviderService>();
                         services.AddControllers();
                         services.AddSwaggerGen(c =>
@@ -120,8 +121,14 @@ namespace ClearingHouseService.Web
                         app.UseRouting();
                         app.UseAuthentication();
                         app.UseAuthorization();
-                        app.UseMiddleware<ApiKeyMiddleware>();
-                        app.UseMiddleware<JwtMiddleware>();
+                        app.UseWhen(
+                            context => !context.Request.Headers.ContainsKey("XApiKey"),
+                            app => app.UseMiddleware<JwtMiddleware>()
+                        );
+                        app.UseWhen(
+                            context => context.Request.Headers.ContainsKey("XApiKey"),
+                            app => app.UseMiddleware<ApiKeyMiddleware>()
+                        );
                         app.UseHealthChecks("/api/health", new HealthCheckOptions()
                         {
                             Predicate = _ => true,

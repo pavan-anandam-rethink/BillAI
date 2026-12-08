@@ -33,6 +33,7 @@ namespace ReportingService.Web
                     })
                     .ConfigureServices((hostContext, services) =>
                     {
+                        services.AddMemoryCache();
                         services.AddSingleton<IKeyVaultProviderService, KeyVaultProviderService>();
 
                         using var provider = services.BuildServiceProvider();
@@ -109,8 +110,14 @@ namespace ReportingService.Web
                         app.UseRouting();
                         app.UseAuthentication();
                         app.UseAuthorization();
-                        app.UseMiddleware<ApiKeyMiddleware>();
-                        app.UseMiddleware<JwtMiddleware>();
+                        app.UseWhen(
+                            context => !context.Request.Headers.ContainsKey(APIKEY),
+                            app => app.UseMiddleware<JwtMiddleware>()
+                        );
+                        app.UseWhen(
+                            context => context.Request.Headers.ContainsKey(APIKEY),
+                            app => app.UseMiddleware<ApiKeyMiddleware>()
+                        );
                         //app.UseHealthChecks("/api/health", new HealthCheckOptions()
                         //{
                         //    Predicate = _ => true,
